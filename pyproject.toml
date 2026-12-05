@@ -19,6 +19,8 @@ dependencies = [
   "stegano",
   "torch",
   "torchaudio",
+  "nsstv",
+  "torchcodec"
 ]
 
 [project.urls]

@@ -12,7 +12,7 @@ logger = logging.getLogger(__name__)
 
 class SystemRandom:
     CATEGORY = "ARG Toolkit/Utilities/Random"
-    DESCRIPTION = "Generates a random number of bytes using os.urandom. Required for use with the Cryptography nodes."
+    DESCRIPTION = "Generates a random number of bytes using os.urandom. Required for use with the Cryptography nodes when security is a must."
 
     @classmethod
     def INPUT_TYPES(cls):

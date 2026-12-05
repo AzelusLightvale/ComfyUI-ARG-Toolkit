@@ -94,29 +94,32 @@ class Stegano_LSB_Encode:
         B, H, W, C = images.shape
         output_images = []
         for i in range(B):
-            img_tensor = images[i]  # [H,W,C]
-            if img_tensor.dtype == torch.float32:
-                img_np = (img_tensor.numpy() * 255).astype(np.uint8)
-            else:
-                img_np = img_tensor.numpy()
-            img_pil = Image.fromarray(img_np)
-            if generator_type == "None":
-                generator_type = None
-            else:
-                generator_func = getattr(stegano.lsb.generators, generator_type)  # ty: ignore[invalid-argument-type] Handled by the None checker above it  # ty: ignore[possibly-missing-submodule]
-            if generator_type in ["LFSR", "ackermann", "ackermann_naive"]:
-                generator_type = generator_func(m=m)
-            elif generator_type in ["ackermann_fast", "ackermann_slow"]:
-                generator_type = generator_func(m=m, n=n)
-            elif generator_type == "shi_tomashi":
-                temp_dir = folder_paths.get_temp_directory()
-                temp_path = os.path.join(temp_dir, f"image_{i}.png")
-                img_pil.save(temp_path)
-                generator_type = generator_func(temp_path)
-            img_pil = stegano.lsb.hide(img_pil, message, generator_type, encoding=encoding)  # ty: ignore[invalid-argument-type] If it works, it works. At the backend, Pillow's Image format is also bytes
-            img_np_out = np.array(img_pil)
-            img_tensor_out = torch.from_numpy(img_np_out).float() / 255.0
-            output_images.append(img_tensor_out)
+            try:
+                img_tensor = images[i]  # [H,W,C]
+                if img_tensor.dtype == torch.float32:
+                    img_np = (img_tensor.numpy() * 255).astype(np.uint8)
+                else:
+                    img_np = img_tensor.numpy()
+                img_pil = Image.fromarray(img_np)
+                if generator_type == "None":
+                    generator_type = None
+                else:
+                    generator_func = getattr(stegano.lsb.generators, generator_type)  # ty: ignore[invalid-argument-type] Handled by the None checker above it  # ty: ignore[possibly-missing-submodule]
+                if generator_type in ["LFSR", "ackermann", "ackermann_naive"]:
+                    generator_type = generator_func(m=m)
+                elif generator_type in ["ackermann_fast", "ackermann_slow"]:
+                    generator_type = generator_func(m=m, n=n)
+                elif generator_type == "shi_tomashi":
+                    temp_dir = folder_paths.get_temp_directory()
+                    temp_path = os.path.join(temp_dir, f"image_{i}.png")
+                    img_pil.save(temp_path)
+                    generator_type = generator_func(temp_path)
+                img_pil = stegano.lsb.hide(img_pil, message, generator_type, encoding=encoding)  # ty: ignore[invalid-argument-type] If it works, it works. At the backend, Pillow's Image format is also bytes
+                img_np_out = np.array(img_pil)
+                img_tensor_out = torch.from_numpy(img_np_out).float() / 255.0
+                output_images.append(img_tensor_out)
+            finally:
+                if os.path.exists(temp_path): os.remove(temp_path)
         return (torch.stack(output_images, dim=0),)
 
 
@@ -190,26 +193,29 @@ class Stegano_LSB_Decode:
         B, H, W, C = images.shape
         final_output = []
         for i in range(B):
-            img_tensor = images[i]  # [H,W,C]
-            if img_tensor.dtype == torch.float32:
-                img_np = (img_tensor.numpy() * 255).astype(np.uint8)
-            else:
-                img_np = img_tensor.numpy()
-            img_pil = Image.fromarray(img_np)
-            if generator_type == "None":
-                generator_type = None
-            else:
-                generator_func = getattr(stegano.lsb.generators, generator_type)  # ty: ignore[invalid-argument-type, possibly-missing-submodule]
-            if generator_type in ["LFSR", "ackermann", "ackermann_naive"]:
-                generator_type = generator_func(m=m)
-            elif generator_type in ["ackermann_fast", "ackermann_slow"]:
-                generator_type = generator_func(m=m, n=n)
-            elif generator_type == "shi_tomashi":
-                temp_dir = folder_paths.get_temp_directory()
-                temp_path = os.path.join(temp_dir, f"image_{i}.png")
-                img_pil.save(temp_path)
-                generator_type = generator_func(temp_path)
-            final_output.append(stegano.lsb.reveal(img_pil, generator_type, encoding=encoding))  # ty: ignore[invalid-argument-type]
+            try:
+                img_tensor = images[i]  # [H,W,C]
+                if img_tensor.dtype == torch.float32:
+                    img_np = (img_tensor.numpy() * 255).astype(np.uint8)
+                else:
+                    img_np = img_tensor.numpy()
+                img_pil = Image.fromarray(img_np)
+                if generator_type == "None":
+                    generator_type = None
+                else:
+                    generator_func = getattr(stegano.lsb.generators, generator_type)  # ty: ignore[invalid-argument-type, possibly-missing-submodule]
+                if generator_type in ["LFSR", "ackermann", "ackermann_naive"]:
+                    generator_type = generator_func(m=m)
+                elif generator_type in ["ackermann_fast", "ackermann_slow"]:
+                    generator_type = generator_func(m=m, n=n)
+                elif generator_type == "shi_tomashi":
+                    temp_dir = folder_paths.get_temp_directory()
+                    temp_path = os.path.join(temp_dir, f"image_{i}.png")
+                    img_pil.save(temp_path)
+                    generator_type = generator_func(temp_path)
+                final_output.append(stegano.lsb.reveal(img_pil, generator_type, encoding=encoding))  # ty: ignore[invalid-argument-type]
+            except:
+                if os.path.exists(temp_path): os.remove(temp_path)
         return ("".join(final_output),)
 
 

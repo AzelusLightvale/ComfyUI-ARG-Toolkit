@@ -55,10 +55,8 @@ class XPrivateKeyFormat(InitNode):
             },
             "optional": {
                 "encryption_password": (
-                    "STRING",
+                    "BYTESLIKE",
                     {
-                        "default": "",
-                        "multiline": False,
                         "tooltip": "The password to use to encrypt the private key. Required if encryption is used.",
                     },
                 ),
@@ -68,13 +66,13 @@ class XPrivateKeyFormat(InitNode):
     RETURN_TYPES = ("BYTESLIKE", "KEYOBJ")
     RETURN_NAMES = ("private_bytes", "private_key")
 
-    def execute(self, key_type, encoding, formatting, encryption: str, encryption_password=""):
+    def execute(self, key_type, encoding, formatting, encryption: str, encryption_password):
         private_key = self.get_private_key(key_source="Fresh Key", key_type=key_type)
         encode = getattr(serialization.Encoding, encoding)
         formatting = getattr(serialization.PrivateFormat, formatting)
 
         if encryption == "Best Available" and encryption_password:
-            enc_alg = serialization.BestAvailableEncryption(encryption_password.encode("utf-8"))
+            enc_alg = serialization.BestAvailableEncryption(encryption_password)
         else:
             enc_alg = serialization.NoEncryption()
 
