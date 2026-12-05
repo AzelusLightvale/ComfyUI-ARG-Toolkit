@@ -114,3 +114,7 @@ The following is a table containing information on all supported SSTV formats. U
 | Wraase SC-2 60  |  59 (0x3B) |       320 × 256 | RGB   |           62 | 249.600 |            240 | R-G-B          |
 | Wraase SC-2 120 |  63 (0x3F) |       320 × 256 | RGB   |          122 | 126.175 |            476 | R-G-B          |
 | Wraase SC-2 180 |  55 (0x37) |       320 × 256 | RGB   |          182 |  84.383 |            711 | R-G-B          |
+
+- **Note #1:** The MMSSTV extended VIS values are 16-bit identifiers, not ordinary 8-bit VIS codes. The N-VIS identifiers are a separate narrow-band identification scheme. Software must support the corresponding identification system for automatic recognition.
+
+- **Note #2:** The LPM and line-time values are derived from the published reference line rates. They are useful for comparing scan speeds, but are not substitutes for complete decoder timing specifications.
