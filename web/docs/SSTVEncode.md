@@ -32,14 +32,14 @@ The following SSTV modes are available:
 
 - **images**: The input image data (`IMAGE` type). Must be provided as a forced input.
 - **options**: Optional `SSTV_OPTIONS` containing configuration for the encoder. If not provided, default options will be used. The options typically include:
-  - `mode`: The SSTV mode to use (see supported modes above)
-  - `sample_rate`: The audio sample rate in Hz
-  - `amplitude`: The audio amplitude (0.0 to 1.0)
-  - `callsign`: Your callsign for watermarking
-  - `callsign_position`: Position of the callsign watermark
-  - `callsign_opacity`: Opacity of the callsign watermark
-  - `image_fit`: How to fit the image to the SSTV frame (`pad`, `crop`, or `stretch`)
-  - `oversample`: Oversampling factor for better quality
+    - `mode`: The SSTV mode to use (see supported modes above)
+    - `sample_rate`: The audio sample rate in Hz
+    - `amplitude`: The audio amplitude (0.0 to 1.0)
+    - `callsign`: Your callsign for watermarking
+    - `callsign_position`: Position of the callsign watermark
+    - `callsign_opacity`: Opacity of the callsign watermark
+    - `image_fit`: How to fit the image to the SSTV frame (`pad`, `crop`, or `stretch`)
+    - `oversample`: Oversampling factor for better quality
 
 ## Outputs
 
@@ -48,6 +48,7 @@ The following SSTV modes are available:
 ## Usage
 
 Typical workflow:
+
 1. Provide an input image (`IMAGE` type)
 2. Optionally provide SSTV encode options or use defaults
 3. The node will output SSTV audio that can be decoded back to an image using the SSTV Decode node
@@ -57,3 +58,48 @@ Typical workflow:
 - The quality of the SSTV transmission depends on the selected mode and settings
 - Some modes are better suited for specific conditions (e.g., Martin modes for audio quality, Robot modes for speed)
 - The callsign feature allows you to embed your call sign into the transmitted image for easy identification upon decoding
+
+The following is a table containing information on all supported SSTV formats. Use this table when you need preliminary information to work with.
+
+| Mode            |   VIS code | Resolution (px) | Color | Duration (s) |     LPM | Line time (ms) | Color sequence |
+| --------------- | ---------: | --------------: | ----- | -----------: | ------: | -------------: | -------------- |
+| Martin M1       |  44 (0x2C) |       320 × 256 | RGB   |          114 | 134.395 |            446 | G-B-R          |
+| Martin M2       |  40 (0x28) |       320 × 256 | RGB   |           58 | 264.553 |            227 | G-B-R          |
+| Scottie S1      |  60 (0x3C) |       320 × 256 | RGB   |          110 | 140.115 |            428 | G-B-R          |
+| Scottie S2      |  56 (0x38) |       320 × 256 | RGB   |           71 | 216.067 |            278 | G-B-R          |
+| Scottie DX      |  76 (0x4C) |       320 × 256 | RGB   |          269 |  57.127 |          1,050 | G-B-R          |
+| Robot 12 Color  |   0 (0x00) |       160 × 120 | YCrCb |           12 | 600.000 |            100 | Y-Cr-Cb        |
+| Robot 24 Color  |   4 (0x04) |       160 × 120 | YCrCb |           24 | 300.000 |            200 | Y-Cr-Cb        |
+| Robot 36        |   8 (0x08) |       320 × 240 | YCrCb |           36 | 400.000 |            150 | Y-Cr-Cb        |
+| Robot 72        |  12 (0x0C) |       320 × 240 | YCrCb |           72 | 200.000 |            300 | Y-Cr-Cb        |
+| PD-50           |  93 (0x5D) |       320 × 256 | YCrCb |           50 | 309.151 |            194 | Y-RY-BY-Y      |
+| PD-90           |  99 (0x63) |       320 × 256 | YCrCb |           90 | 170.687 |            352 | Y-RY-BY-Y      |
+| PD-120          |  95 (0x5F) |       640 × 496 | YCrCb |          126 | 235.997 |            254 | Y-RY-BY-Y      |
+| PD-160          |  98 (0x62) |       512 × 400 | YCrCb |          161 | 149.177 |            402 | Y-RY-BY-Y      |
+| PD-180          |  96 (0x60) |       640 × 496 | YCrCb |          187 | 159.101 |            377 | Y-RY-BY-Y      |
+| PD-240          |  97 (0x61) |       640 × 496 | YCrCb |          248 | 120.000 |            500 | Y-RY-BY-Y      |
+| PD-290          |  94 (0x5E) |       800 × 616 | YCrCb |          289 | 128.030 |            469 | Y-RY-BY-Y      |
+| MMSSTV MC110-N  | N-VIS 0x14 |       320 × 256 | RGB   |          110 | 137.143 |            437 | R-G-B          |
+| MMSSTV MC140-N  | N-VIS 0x15 |       320 × 256 | RGB   |          140 | 109.389 |            549 | R-G-B          |
+| MMSSTV MC180-N  | N-VIS 0x16 |       320 × 256 | RGB   |          180 |  85.167 |            704 | R-G-B          |
+| MMSSTV MP73     |     0x2523 |       320 × 256 | YCrCb |           73 | 210.526 |            285 | Y-RY-BY        |
+| MMSSTV MP73-N   | N-VIS 0x02 |       320 × 256 | YCrCb |           73 | 210.526 |            285 | Y-RY-BY        |
+| MMSSTV MP115    |     0x2923 |       320 × 256 | YCrCb |          115 | 133.038 |            451 | Y-RY-BY        |
+| MMSSTV MP140    |     0x2A23 |       320 × 256 | YCrCb |          140 | 110.092 |            545 | Y-RY-BY        |
+| MMSSTV MP140-N  | N-VIS 0x05 |       320 × 256 | YCrCb |          140 | 110.092 |            545 | Y-RY-BY        |
+| MMSSTV MP175    |     0x2C23 |       320 × 256 | YCrCb |          175 |  87.591 |            685 | Y-RY-BY        |
+| MMSSTV MR73     |     0x4523 |       320 × 256 | YCrCb |           73 | 419.141 |            143 | Y-RY-BY        |
+| MMSSTV MR90     |     0x4623 |       320 × 256 | YCrCb |           90 | 340.619 |            176 | Y-RY-BY        |
+| MMSSTV MR115    |     0x4923 |       320 × 256 | YCrCb |          115 | 266.489 |            225 | Y-RY-BY        |
+| MMSSTV MR140    |     0x4A23 |       320 × 256 | YCrCb |          140 | 218.858 |            274 | Y-RY-BY        |
+| MMSSTV MR175    |     0x4C23 |       320 × 256 | YCrCb |          175 | 175.362 |            342 | Y-RY-BY        |
+| MMSSTV MR180    |     0x8523 |       640 × 496 | YCrCb |          180 | 330.306 |            182 | Y-RY-BY        |
+| MMSSTV MR240    |     0x8623 |       640 × 496 | YCrCb |          240 | 248.293 |            242 | Y-RY-BY        |
+| MMSSTV MR280    |     0x8923 |       640 × 496 | YCrCb |          280 | 212.277 |            283 | Y-RY-BY        |
+| MMSSTV MR320    |     0x8A23 |       640 × 496 | YCrCb |          320 | 185.960 |            323 | Y-RY-BY        |
+| Pasokon P3      | 113 (0x71) |       640 × 496 | RGB   |          203 | 146.565 |            409 | R-G-B          |
+| Pasokon P5      | 114 (0x72) |       640 × 496 | RGB   |          305 |  97.710 |            614 | R-G-B          |
+| Pasokon P7      | 115 (0x73) |       640 × 496 | RGB   |          406 |  73.282 |            819 | R-G-B          |
+| Wraase SC-2 60  |  59 (0x3B) |       320 × 256 | RGB   |           62 | 249.600 |            240 | R-G-B          |
+| Wraase SC-2 120 |  63 (0x3F) |       320 × 256 | RGB   |          122 | 126.175 |            476 | R-G-B          |
+| Wraase SC-2 180 |  55 (0x37) |       320 × 256 | RGB   |          182 |  84.383 |            711 | R-G-B          |
