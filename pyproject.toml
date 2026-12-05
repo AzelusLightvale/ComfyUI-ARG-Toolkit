@@ -79,6 +79,7 @@ select = [
   "S102",  # exec-builtin
   "S307",  # eval-used
   "W293",  # Blank line with whitespace
+  "E702",  # Multiple statements in the same line
   "NPY",  # NumPy-specific rules
 ]
 
