@@ -142,7 +142,8 @@ class SSTVDecode(InitNode):
                 with tempfile.NamedTemporaryFile(mode="w+b", delete=False, dir=temp_dir, prefix="ARG-Toolkit_SSTV-", suffix=".png",) as img_tmp:
                     img_temp_path = img_tmp.name
 
-                dec_options = {"audio": wav_path, "out": img_temp_path, "registry": registry if custom_mode else None, **options}   # Currently, this code is broken because `registry` is unavailable on the decode side, breaking any attempt at using a custom mode for decoding. This comment will be left in until this issue is solved.
+#                dec_options = {"audio": wav_path, "out": img_temp_path, "registry": registry if custom_mode else None, **options}   # Currently, this code is broken because `registry` is unavailable on the decode side, breaking any attempt at using a custom mode for decoding. This comment will be left in until this issue is solved.
+                dec_options = {"audio": wav_path, "out": img_temp_path, **options}
                 nSSTV.decode(**dec_options)
 
                 sstv_img = torchcodec.decoders.decode_png(img_temp_path, mode="UNCHANGED", output_dtype="auto",)
