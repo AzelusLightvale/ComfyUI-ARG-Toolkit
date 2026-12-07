@@ -7,12 +7,24 @@ from pathlib import Path
 import os, tempfile
 
 
-import folder_paths  # This import is handled by ComfyUI. This is a very jank solution, but it works, so don't ask.
+import folder_paths  # This import is handled by ComfyUI, providing paths to their specific folders. For this one, only the temporary folder is used.
 
 
 class InitNode:
     CATEGORY = "ARG Toolkit/Steganography/"
     FUNCTION = "execute"
+
+    def offset_override(channels=None, initial_offset=0.000, separator_seconds=0.000):
+        channels = channels or ()
+        result = []
+        offset = initial_offset
+
+        for name, _, duration in channels:
+            result.append((name, offset, duration))
+            offset += duration + separator_seconds
+
+        return tuple(result)
+
 
 ## Encode/Decode functions
 
@@ -25,17 +37,21 @@ class SSTVEncode(InitNode):
             },
             "optional": {
                 "options": ("SSTV_OPTIONS", {"forceInput": True}),
+                "custom_mode": ("SSTV_MODE", {"forceInput": True}),
             }
         }
 
     RETURN_TYPES = ("AUDIO",)
     RETURN_NAMES = ("encoded_audio",)
 
-    def execute(self, images, options=None):
+    def execute(self, images, options=None, custom_mode=None):
         options = options or {}
         B, H, W, C = images.shape
         temp_dir = folder_paths.get_temp_directory()
         sstv_audio_batch = []
+        custom_mode = custom_mode or {}
+        registry = nSSTV.ModeRegistry()
+        registry.add_custom_mode(**custom_mode)
 
         for i in range(B):
             try:
@@ -54,7 +70,7 @@ class SSTVEncode(InitNode):
                 with tempfile.NamedTemporaryFile(mode="w+b", delete=False, dir=temp_dir, prefix="ARG-Toolkit_SSTV-", suffix=".wav") as audio_tmp:
                     audio_path = audio_tmp.name
 
-                encode_options = {"image": img_path, "wav_out": audio_path, **options,}
+                encode_options = {"image": img_path, "wav_out": audio_path, "registry": registry if custom_mode else None, **options,}
                 nSSTV.encode(**encode_options)
 
                 sstv_decoder = torchcodec.decoders.AudioDecoder(audio_path)
@@ -90,14 +106,18 @@ class SSTVDecode(InitNode):
             },
             "optional": {
                 "options": ("SSTV_OPTIONS", {"forceInput": True,}),
+                "custom_mode": ("SSTV_MODE", {"forceInput": True,}),
             }
         }
 
     RETURN_TYPES = ("IMAGE",)
     RETURN_NAMES = ("image",)
 
-    def execute(self, sstv_audio, options=None):
+    def execute(self, sstv_audio, options=None, custom_mode=None):
         options = options or {}
+        custom_mode = custom_mode or {}
+        registry = nSSTV.ModeRegistry()
+        registry.add_custom_mode(**custom_mode)
         temp_dir = folder_paths.get_temp_directory()
 
         audio_samples: torch.Tensor = sstv_audio["waveform"]
@@ -122,15 +142,11 @@ class SSTVDecode(InitNode):
                 with tempfile.NamedTemporaryFile(mode="w+b", delete=False, dir=temp_dir, prefix="ARG-Toolkit_SSTV-", suffix=".png",) as img_tmp:
                     img_temp_path = img_tmp.name
 
-                defaults = {"audio": wav_path, "out": img_temp_path,}
-                dec_options = {**defaults, **options}
-
+                dec_options = {"audio": wav_path, "out": img_temp_path, "registry": registry if custom_mode else None, **options}   # Currently, this code is broken because `registry` is unavailable on the decode side, breaking any attempt at using a custom mode for decoding. This comment will be left in until this issue is solved.
                 nSSTV.decode(**dec_options)
 
                 sstv_img = torchcodec.decoders.decode_png(img_temp_path, mode="UNCHANGED", output_dtype="auto",)
-
                 output = (sstv_img.permute(1, 2, 0).unsqueeze(0).float().cpu() / 255.0)
-
                 decoded_images.append(output)
 
             finally:
@@ -151,29 +167,33 @@ class SSTVDecode(InitNode):
 ## Encode/Decode options and settings
 
 class SSTVEncodeOptions(InitNode):
-    RETURN_TYPES = ("SSTV_OPTIONS",)
-    RETURN_NAMES = ("encode_options",)
+    RETURN_TYPES = ("SSTV_OPTIONS", "SSTV_MODE",)
+    RETURN_NAMES = ("encode_options", "custom_mode")
 
     @classmethod
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "mode": (["Martin M1", "Martin M2", "Scottie S1", "Scottie S2", "Scottie DX", "Robot 12 Color", "Robot 24 Color", "Robot 36", "Robot 72", "PD-50", "PD-90", "PD-120", "PD-160", "PD-180", "PD-240", "PD-290", "MMSSTV MC110-N", "MMSSTV MC140-N", "MMSSTV MC180-N", "MMSSTV MP73", "MMSSTV MP73-N", "MMSSTV MP115", "MMSSTV MP140", "MMSSTV MP140-N", "MMSSTV MP175", "MMSSTV MR73", "MMSSTV MR90", "MMSSTV MR115", "MMSSTV MR140", "MMSSTV MR175", "MMSSTV MR180", "MMSSTV MR240", "MMSSTV MR280", "MMSSTV MR320", "Pasokon P3", "Pasokon P5", "Pasokon P7", "Wraase SC-2 60", "Wraase SC-2 120", "Wraase SC-2 180",],{"default": "Martin M1",}),
+                "mode": (["Martin M1", "Martin M2", "Scottie S1", "Scottie S2", "Scottie DX", "Robot 12 Color", "Robot 24 Color", "Robot 36", "Robot 72", "PD-50", "PD-90", "PD-120", "PD-160", "PD-180", "PD-240", "PD-290", "MMSSTV MC110-N", "MMSSTV MC140-N", "MMSSTV MC180-N", "MMSSTV MP73", "MMSSTV MP73-N", "MMSSTV MP115", "MMSSTV MP140", "MMSSTV MP140-N", "MMSSTV MP175", "MMSSTV MR73", "MMSSTV MR90", "MMSSTV MR115", "MMSSTV MR140", "MMSSTV MR175", "MMSSTV MR180", "MMSSTV MR240", "MMSSTV MR280", "MMSSTV MR320", "Pasokon P3", "Pasokon P5", "Pasokon P7", "Wraase SC-2 60", "Wraase SC-2 120", "Wraase SC-2 180", "Custom"],{"default": "Martin M1",}),
                 "sample_rate": ("INT", {"min": 1, "max": 384000, "default": 48000}),
-                "amplitude": ("FLOAT", {"min": 0.00, "max": 1.00, "default": 0.80}),
+                "amplitude": ("FLOAT", {"min": 0.00, "max": 1.00, "default": 0.80, "step": 0.01}),
                 "callsign": ("STRING", {"multiline": False, "default": ""}),
-                "callsign_position": (["Watermark", "Stamp", "Header", "Footer", "Upper-Right Corner", "Lower-Left Corner"], {"default": "watermark"}),
-                "callsign_opacity": ("FLOAT", {"min": 0.00, "max": 1.00, "default": 1.00}),
-                "image_fit": (["pad", "crop", "stretch"], {"default": "pad"}),
+                "callsign_position": (["Watermark", "Stamp", "Header", "Footer", "Upper-Right Corner", "Lower-Left Corner"], {"default": "Watermark"}),
+                "callsign_opacity": ("FLOAT", {"min": 0.00, "max": 1.00, "default": 1.00, "step": 0.01}),
+                "image_fit": (["Pad", "Crop", "Stretch"], {"default": "Pad"}),
                 "oversample": ("INT", {"default": 4})
+            },
+            "optional": {
+                "custom_mode": ("SSTV_CUSTOM", {"forceInput": True}),
             }
         }
 
-    def execute(self, mode, sample_rate, amplitude, callsign, callsign_position, callsign_opacity, image_fit, oversample):
+    def execute(self, mode, sample_rate, amplitude, callsign, callsign_position, callsign_opacity, image_fit, oversample, custom_mode=None):
+        custom_mode = custom_mode or {}
         img_fit = {
-            "pad": "contain",
-            "crop": "cover",
-            "stretch": "stretch",
+            "Pad": "contain",
+            "Crop": "cover",
+            "Stretch": "stretch",
         }
         image_fit = img_fit.get(image_fit)
 
@@ -187,6 +207,11 @@ class SSTVEncodeOptions(InitNode):
         }
         callsign_position= callsign_pos.get(callsign_position)
 
+        if mode == "Custom":
+            mode = custom_mode.get("name")
+        else:
+            mode = mode
+
         kwargs = {
             "mode": mode,
             "sample_rate": sample_rate,
@@ -197,11 +222,11 @@ class SSTVEncodeOptions(InitNode):
             "image_fit": image_fit,
             "oversample": oversample
         }
-        return (kwargs,)
+        return (kwargs, custom_mode)
 
 class SSTVDecodeOptions(InitNode):
-    RETURN_TYPES = ("SSTV_OPTIONS",)
-    RETURN_NAMES = ("decode_options",)
+    RETURN_TYPES = ("SSTV_OPTIONS", "SSTV_MODE")
+    RETURN_NAMES = ("decode_options", "custom_mode")
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -210,26 +235,133 @@ class SSTVDecodeOptions(InitNode):
                 "output_mode": (["Raw", "Polaroid", "Spectrogram", "Stack", "All"], {"default": "Raw"}),
                 "auto_levels": ("BOOLEAN", {"default": True, "tooltip": "Auto-stretch contrast."}),
                 "denoise": (["Off", "Light", "Medium", "Strong"], {"default": "Light",}),
-                "spectrogram_annotation": ("BOOLEAN", {"default": False})
+                "spectrogram_annotation": ("BOOLEAN", {"default": False}),
+                "force_mode": (["None", "Martin M1", "Martin M2", "Scottie S1", "Scottie S2", "Scottie DX", "Robot 12 Color", "Robot 24 Color", "Robot 36", "Robot 72", "PD-50", "PD-90", "PD-120", "PD-160", "PD-180", "PD-240", "PD-290", "MMSSTV MC110-N", "MMSSTV MC140-N", "MMSSTV MC180-N", "MMSSTV MP73", "MMSSTV MP73-N", "MMSSTV MP115", "MMSSTV MP140", "MMSSTV MP140-N", "MMSSTV MP175", "MMSSTV MR73", "MMSSTV MR90", "MMSSTV MR115", "MMSSTV MR140", "MMSSTV MR175", "MMSSTV MR180", "MMSSTV MR240", "MMSSTV MR280", "MMSSTV MR320", "Pasokon P3", "Pasokon P5", "Pasokon P7", "Wraase SC-2 60", "Wraase SC-2 120", "Wraase SC-2 180", "Custom"],{"default": "None",}),
+            },
+            "optional": {
+                "custom_mode": ("SSTV_CUSTOM", {"forceInput": True}),
             }
         }
 
-    def execute(self, output_mode: str, auto_levels: bool, denoise: str, spectrogram_annotation: bool):
+    def execute(self, output_mode: str, auto_levels: bool, denoise: str, spectrogram_annotation: bool, force_mode, custom_mode=None):
+        custom_mode = custom_mode or {}
         output_mode = output_mode.lower()
         denoise = denoise.lower()
+
+        match force_mode:
+            case "None":
+                force_mode= None
+            case "Custom":
+                force_mode = custom_mode.get("name")
+            case _:
+                force_mode = force_mode
+
         kwargs = {
             "output_mode": output_mode,
             "auto_levels": auto_levels,
             "denoise": denoise,
             "diagnostics": spectrogram_annotation,
+            "forced_mode_name": force_mode,
+        }
+        return (kwargs, custom_mode)
+
+## Custom mode register
+
+class SSTVCustomMode(InitNode):
+    RETURN_TYPES = ("SSTV_CUSTOM",)
+    RETURN_NAMES = ("mode_data",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "mode_name": ("STRING", {"default": "Custom Mode", "multiline": False,}),
+            },
+            "optional": {
+                "vis_code": ("INT", {"default": 101, "min": -1, "max": 127}),
+                "width": ("INT", {"default": 320, "max": 2**16, "min": 1}),
+                "height": ("INT", {"default": 240, "max": 2**16, "min": 1}),
+                "color": (["RGB", "YCrCb 4:2:0", "YCrCb", "PD", "RGB3", "Custom"], {"default": "RGB",}),
+                "pixel_seconds": ("FLOAT", {"default": 0.000000, "min": 0.000000, "max": 2**16, "step": 0.000001}),
+                "line_seconds": ("FLOAT", {"default": 0.5000, "min": 0.0001, "max": 2**16, "step": 0.0001}),
+                "sync_seconds": ("FLOAT", {"default": 0.00005, "min": 0.000001, "max": 2**16, "step": 0.00001}),
+                "porch_seconds": ("FLOAT", {"default": 0.000000, "max": 2**16, "min": 0.000000, "step": 0.000001}),
+                "sync_offset": ("FLOAT", {"default": 0.00, "min": 0.000000, "max": 2**16, "step": 0.000001}),
+                "leadin_seconds": ("FLOAT", {"default": 0.00000, "min": 0.00000, "max": 2^16, "step": 0.00001}),
+                "rows_per_line": ("INT", {"default": 1, "min": 1, "max": 2**16, "step": 1}),
+                "color_channels": ("SSTV_COLORS", {"forceInput": True,}),
+                "color_channels_odd": ("SSTV_COLORS", {"forceInput": True,}),
+                "color_name": ("STRING", {"multiline": False, "default": "", "tooltip": "To actually fit in with the other colors, make sure to type in lowercase without any punctuation marks. Only applicable if `color` is set to `Custom`."}),
+                "override_offset": ("BOOLEAN", {"default": False, "tooltip": "Normally, both color channels define their own offsets. However, this may cause alignment issues. This switch will override all subsequent offsets from the first one with the sync and porch seconds instead (similar to Martin)."}),
+            },
+        }
+
+    def execute(self, mode_name, vis_code, width, height, color, pixel_seconds, line_seconds, sync_seconds, porch_seconds, sync_offset, leadin_seconds, rows_per_line, color_name: str, override_offset: bool, color_channels=None, color_channels_odd=None):
+        color_channels = color_channels or ()
+        color_channels_odd = color_channels_odd or ()
+
+        match color:
+            case "Custom": color = color_name.lower().strip()
+            case "YCrCb 4:2:0": color = "ycrcb420"
+            case _: color = color.lower()
+
+        vis_code = None if vis_code == -1 else vis_code
+
+        color_channels = InitNode.offset_override(color_channels, sync_offset, porch_seconds) if override_offset and color_channels else color_channels
+        color_channels_odd = InitNode.offset_override(color_channels_odd, sync_offset, porch_seconds) if override_offset and color_channels_odd else color_channels_odd
+
+        kwargs = {
+            "name": mode_name,
+            "vis_code": vis_code,
+            "pixel_seconds": pixel_seconds,
+            "sync_seconds": sync_seconds,
+            "porch_seconds": porch_seconds,
+            "width": width,
+            "height": height,
+            "color": color,
+            "line_seconds": line_seconds,
+            "sync_offset": sync_offset,
+            "channels": color_channels,
+            "channels_odd": color_channels_odd,
+            "leadin_seconds": leadin_seconds,
+            "rows_per_line": rows_per_line,
         }
         return (kwargs,)
+
+class SSTVColorChannel(InitNode):
+    RETURN_TYPES = ("SSTV_COLORS",)
+    RETURN_NAMES = ("color_channels",)
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "color_band": ("STRING", {"multiline": False, "default": "R", "tooltip": "Best to use a single letter or a small combination of letter that represents what color it will be."}),
+                "start_offset": ("FLOAT", {"default": 0.006, "min": 0.000, "max": 2**16, "step": 0.001,}),
+                "duration": ("FLOAT", {"default": 0.160, "min": 0.001, "max": 2**16, "step": 0.001}),
+            },
+            "optional": {
+                "previous_channel": ("SSTV_COLORS", {"forceInput": True}),
+            }
+        }
+
+    def execute(self, color_band, start_offset, duration, previous_channel=None):
+        previous_channel = previous_channel or ()
+        if previous_channel:
+            latest_channel = previous_channel[len(previous_channel) - 1]
+            start_offset += latest_channel[1] + latest_channel[2]
+
+        channel = (color_band, start_offset, duration)
+
+        return (((*previous_channel, channel) if previous_channel else (channel,)),)
 
 NODE_CLASS_MAPPINGS = {
     "SSTVEncode": SSTVEncode,
     "SSTVDecode": SSTVDecode,
     "SSTVEncodeOptions": SSTVEncodeOptions,
     "SSTVDecodeOptions": SSTVDecodeOptions,
+    "SSTVCustomMode": SSTVCustomMode,
+    "SSTVColorChannel": SSTVColorChannel,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
@@ -237,4 +369,6 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "SSTVDecode": "SSTV Decode to Image",
     "SSTVEncodeOptions": "SSTV Encoder Options",
     "SSTVDecodeOptions": "SSTV Decoder Options",
+    "SSTVCustomMode": "SSTV Custom Mode",
+    "SSTVColorChannel": "SSTV Custom Color Channel",
 }

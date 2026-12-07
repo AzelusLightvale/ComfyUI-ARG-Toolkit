@@ -10,7 +10,7 @@ import torch
 from PIL import Image
 import numpy as np
 
-import folder_paths  # This import is handled by ComfyUI. This is a very jank solution, but it works, so don't ask.
+import folder_paths  # This import is handled by ComfyUI, providing paths to their specific folders. For this one, only the temporary folder is used.
 
 # Every node is inspired heavily by their reference implementations in their GitHub repository, with changes made to best use PyTorch as possible as it's the main way ComfyUI stores data
 # For more information, check https://docs.comfy.org/custom-nodes/backend/images_and_masks#images

@@ -1,4 +1,4 @@
-# Spectrogram encoder/decoder that cal also make images into spectrograms
+# Spectrogram encoder/decoder that can also make images into spectrograms. Does not preserve aspect ratio, as it treats being a raw spectrogram output as the main function
 
 import torch
 import torchaudio.transforms as torch_trans

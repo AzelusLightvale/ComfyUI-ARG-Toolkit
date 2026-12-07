@@ -59,6 +59,8 @@ Typical workflow:
 - Some modes are better suited for specific conditions (e.g., Martin modes for audio quality, Robot modes for speed)
 - The callsign feature allows you to embed your call sign into the transmitted image for easy identification upon decoding
 
+## Additional Information
+
 The following is a table containing information on all supported SSTV formats. Use this table when you need preliminary information to work with.
 
 | Mode            |   VIS code | Resolution (px) | Color | Duration (s) |     LPM | Line time (ms) | Color sequence |
