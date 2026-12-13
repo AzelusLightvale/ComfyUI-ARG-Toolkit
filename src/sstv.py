@@ -172,7 +172,7 @@ class SSTVDecode(InitNode):
 
             finally:
                 # Remove intermediaries regardless of success or failure.
-                for path in (wav_path, img_temp_path):
+                for path in (wav_path, img_temp_path, json_path):
                     if path is not None:
                         try:
                             os.remove(path)
