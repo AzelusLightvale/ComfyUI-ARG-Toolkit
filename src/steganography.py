@@ -93,13 +93,14 @@ class Stegano_LSB_Encode:
     def encode_stego(self, images, message, m, n, generator_type, encoding):
         B, H, W, C = images.shape
         output_images = []
+        temp_dir = folder_paths.get_temp_directory()
         for i in range(B):
             try:
                 img_tensor = images[i]  # [H,W,C]
                 if img_tensor.dtype == torch.float32:
-                    img_np = (img_tensor.numpy() * 255).astype(np.uint8)
+                    img_np = (img_tensor.cpu().numpy() * 255).astype(np.uint8)
                 else:
-                    img_np = img_tensor.numpy()
+                    img_np = img_tensor.cpu().numpy()
                 img_pil = Image.fromarray(img_np)
                 if generator_type == "None":
                     generator_type = None
@@ -110,7 +111,6 @@ class Stegano_LSB_Encode:
                 elif generator_type in ["ackermann_fast", "ackermann_slow"]:
                     generator_type = generator_func(m=m, n=n)
                 elif generator_type == "shi_tomashi":
-                    temp_dir = folder_paths.get_temp_directory()
                     temp_path = os.path.join(temp_dir, f"image_{i}.png")
                     img_pil.save(temp_path)
                     generator_type = generator_func(temp_path)
@@ -119,7 +119,10 @@ class Stegano_LSB_Encode:
                 img_tensor_out = torch.from_numpy(img_np_out).float() / 255.0
                 output_images.append(img_tensor_out)
             finally:
-                if os.path.exists(temp_path): os.remove(temp_path)
+                try:
+                    os.remove(temp_path)
+                except (FileNotFoundError, UnboundLocalError):
+                    pass
         return (torch.stack(output_images, dim=0),)
 
 
@@ -192,13 +195,14 @@ class Stegano_LSB_Decode:
     def decode_stego(self, images, m, n, generator_type, encoding):
         B, H, W, C = images.shape
         final_output = []
+        temp_dir = folder_paths.get_temp_directory()
         for i in range(B):
             try:
                 img_tensor = images[i]  # [H,W,C]
                 if img_tensor.dtype == torch.float32:
-                    img_np = (img_tensor.numpy() * 255).astype(np.uint8)
+                    img_np = (img_tensor.cpu().numpy() * 255).astype(np.uint8)
                 else:
-                    img_np = img_tensor.numpy()
+                    img_np = img_tensor.cpu().numpy()
                 img_pil = Image.fromarray(img_np)
                 if generator_type == "None":
                     generator_type = None
@@ -209,13 +213,15 @@ class Stegano_LSB_Decode:
                 elif generator_type in ["ackermann_fast", "ackermann_slow"]:
                     generator_type = generator_func(m=m, n=n)
                 elif generator_type == "shi_tomashi":
-                    temp_dir = folder_paths.get_temp_directory()
                     temp_path = os.path.join(temp_dir, f"image_{i}.png")
                     img_pil.save(temp_path)
                     generator_type = generator_func(temp_path)
                 final_output.append(stegano.lsb.reveal(img_pil, generator_type, encoding=encoding))  # ty: ignore[invalid-argument-type]
             except:
-                if os.path.exists(temp_path): os.remove(temp_path)
+                try:
+                    os.remove(temp_path)
+                except (FileNotFoundError, UnboundLocalError):
+                    pass
         return ("".join(final_output),)
 
 
@@ -321,7 +327,7 @@ class IMWatermarkEncode:
         encoder.set_watermark(types, encoded_message)
         for i in range(B):
             img_tensor = images[i]  # [H,W,C]
-            img_np = (img_tensor.numpy() * 255).astype(np.uint8)
+            img_np = (img_tensor.cpu().numpy() * 255).astype(np.uint8)
             img_pil = np.array(Image.fromarray(img_np))[:, :, ::-1]
             encoded_np = np.array(encoder.encode(img_pil, algorithm))[:, :, ::-1]
             img_tensor_out = torch.from_numpy(encoded_np.copy()).float() / 255.0
@@ -436,7 +442,7 @@ class IMWatermarkDecode:
             imwatermark.WatermarkDecoder().loadModel()
         for i in range(B):
             img_tensor = images[i]  # [H,W,C]
-            img_np = (img_tensor.numpy() * 255).astype(np.uint8)
+            img_np = (img_tensor.cpu().numpy() * 255).astype(np.uint8)
             img_pil = np.array(Image.fromarray(img_np))[:, :, ::-1]
             decoded_bit = decoder.decode(img_pil, algorithm)
             if types == "bytes":  # Returns watermark bytes

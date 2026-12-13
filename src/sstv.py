@@ -4,7 +4,7 @@ import torch, torchcodec
 from PIL import Image
 
 from pathlib import Path
-import os, tempfile
+import os, tempfile, json, inspect
 
 
 import folder_paths  # This import is handled by ComfyUI, providing paths to their specific folders. For this one, only the temporary folder is used.
@@ -50,8 +50,19 @@ class SSTVEncode(InitNode):
         temp_dir = folder_paths.get_temp_directory()
         sstv_audio_batch = []
         custom_mode = custom_mode or {}
-        registry = nSSTV.ModeRegistry()
-        registry.add_custom_mode(**custom_mode)
+        json_path = None
+
+        # Due to the sheer absurdity of how nSSTV is set up on the Python library side, 'registry' doesn't exist on decode, and 'custom_modes_json" doesn't exist on encode, which makes it one of the most convoluted platform to code for I've ever touched. This is basically my attempt at making something to check if both can be used.
+        if custom_mode and "registry" in inspect.signature(nSSTV.encode).parameters:
+            registry = nSSTV.ModeRegistry()
+            registry.add_custom_mode(**custom_mode)
+        else:
+            with tempfile.NamedTemporaryFile(mode="w+b", delete=False, dir=temp_dir, prefix="ARG-Toolkit_SSTV-", suffix=".json") as json_tmp:
+                json_path = json_tmp.name
+                custom_mode_json = json.dumps(custom_mode, ensure_ascii=False)
+                json_bytes = custom_mode_json.encode("utf-8")
+                json_tmp.write(json_bytes)
+
 
         for i in range(B):
             try:
@@ -70,7 +81,8 @@ class SSTVEncode(InitNode):
                 with tempfile.NamedTemporaryFile(mode="w+b", delete=False, dir=temp_dir, prefix="ARG-Toolkit_SSTV-", suffix=".wav") as audio_tmp:
                     audio_path = audio_tmp.name
 
-                encode_options = {"image": img_path, "wav_out": audio_path, "registry": registry if custom_mode else None, **options,}
+                registry_point = {"custom_modes_json": json_path if custom_mode and json_path else None} if json_path and os.path.isfile(json_path) else {"registry": registry if custom_mode else None}
+                encode_options = {"image": img_path, "wav_out": audio_path, **registry_point, **options,}
                 nSSTV.encode(**encode_options)
 
                 sstv_decoder = torchcodec.decoders.AudioDecoder(audio_path)
@@ -87,7 +99,7 @@ class SSTVEncode(InitNode):
             finally:
                 del sstv_samples
                 del sstv_decoder
-                for path in (img_path, audio_path):
+                for path in (img_path, audio_path, json_path):
                     if path is not None:
                         try:
                             os.remove(path)
@@ -116,9 +128,17 @@ class SSTVDecode(InitNode):
     def execute(self, sstv_audio, options=None, custom_mode=None):
         options = options or {}
         custom_mode = custom_mode or {}
-        registry = nSSTV.ModeRegistry()
-        registry.add_custom_mode(**custom_mode)
         temp_dir = folder_paths.get_temp_directory()
+        json_path = None
+        if custom_mode and "registry" in inspect.signature(nSSTV.decode).parameters:
+            registry = nSSTV.ModeRegistry()
+            registry.add_custom_mode(**custom_mode)
+        else:
+            with tempfile.NamedTemporaryFile(mode="w+b", delete=False, dir=temp_dir, prefix="ARG-Toolkit_SSTV-", suffix=".json") as json_tmp:
+                json_path = json_tmp.name
+                custom_mode_json = json.dumps(custom_mode, ensure_ascii=False)
+                json_bytes = custom_mode_json.encode("utf-8")
+                json_tmp.write(json_bytes)
 
         audio_samples: torch.Tensor = sstv_audio["waveform"]
         sample_rate = sstv_audio["sample_rate"]
@@ -142,8 +162,8 @@ class SSTVDecode(InitNode):
                 with tempfile.NamedTemporaryFile(mode="w+b", delete=False, dir=temp_dir, prefix="ARG-Toolkit_SSTV-", suffix=".png",) as img_tmp:
                     img_temp_path = img_tmp.name
 
-#                dec_options = {"audio": wav_path, "out": img_temp_path, "registry": registry if custom_mode else None, **options}   # Currently, this code is broken because `registry` is unavailable on the decode side, breaking any attempt at using a custom mode for decoding. This comment will be left in until this issue is solved.
-                dec_options = {"audio": wav_path, "out": img_temp_path, **options}
+                registry_point = {"custom_modes_json": json_path if custom_mode and json_path else None} if json_path and os.path.isfile(json_path) else {"registry": registry if custom_mode else None}
+                dec_options = {"audio": wav_path, "out": img_temp_path, **registry_point, **options}
                 nSSTV.decode(**dec_options)
 
                 sstv_img = torchcodec.decoders.decode_png(img_temp_path, mode="UNCHANGED", output_dtype="auto",)
@@ -284,11 +304,11 @@ class SSTVCustomMode(InitNode):
                 "height": ("INT", {"default": 240, "max": 2**16, "min": 1}),
                 "color": (["RGB", "YCrCb 4:2:0", "YCrCb", "PD", "RGB3", "Custom"], {"default": "RGB",}),
                 "pixel_seconds": ("FLOAT", {"default": 0.000000, "min": 0.000000, "max": 2**16, "step": 0.000001}),
-                "line_seconds": ("FLOAT", {"default": 0.5000, "min": 0.0001, "max": 2**16, "step": 0.0001}),
-                "sync_seconds": ("FLOAT", {"default": 0.00005, "min": 0.000001, "max": 2**16, "step": 0.00001}),
+                "line_seconds": ("FLOAT", {"default": 0.500000, "min": 0.000001, "max": 2**16, "step": 0.000001}),
+                "sync_seconds": ("FLOAT", {"default": 0.000005, "min": 0.000001, "max": 2**16, "step": 0.000001}),
                 "porch_seconds": ("FLOAT", {"default": 0.000000, "max": 2**16, "min": 0.000000, "step": 0.000001}),
-                "sync_offset": ("FLOAT", {"default": 0.00, "min": 0.000000, "max": 2**16, "step": 0.000001}),
-                "leadin_seconds": ("FLOAT", {"default": 0.00000, "min": 0.00000, "max": 2^16, "step": 0.00001}),
+                "sync_offset": ("FLOAT", {"default": 0.000000, "min": 0.000000, "max": 2**16, "step": 0.000001}),
+                "leadin_seconds": ("FLOAT", {"default": 0.000000, "min": 0.000000, "max": 2^16, "step": 0.000001}),
                 "rows_per_line": ("INT", {"default": 1, "min": 1, "max": 2**16, "step": 1}),
                 "color_channels": ("SSTV_COLORS", {"forceInput": True,}),
                 "color_channels_odd": ("SSTV_COLORS", {"forceInput": True,}),
@@ -338,8 +358,8 @@ class SSTVColorChannel(InitNode):
         return {
             "required": {
                 "color_band": ("STRING", {"multiline": False, "default": "R", "tooltip": "Best to use a single letter or a small combination of letter that represents what color it will be."}),
-                "start_offset": ("FLOAT", {"default": 0.006, "min": 0.000, "max": 2**16, "step": 0.001,}),
-                "duration": ("FLOAT", {"default": 0.160, "min": 0.001, "max": 2**16, "step": 0.001}),
+                "start_offset": ("FLOAT", {"default": 0.006000, "min": 0.000000, "max": 2**16, "step": 0.000001,}),
+                "duration": ("FLOAT", {"default": 0.160000, "min": 0.000001, "max": 2**16, "step": 0.000001}),
             },
             "optional": {
                 "previous_channel": ("SSTV_COLORS", {"forceInput": True}),
