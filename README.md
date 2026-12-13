@@ -7,7 +7,7 @@ Might also double as a poor man's cryptanalysis and steganography lab if absolut
 ## Quickstart
 
 1. Install [ComfyUI](https://docs.comfy.org/get_started).
-2. Install [ComfyUI-Manager](https://github.com/ltdrdata/ComfyUI-Manager) through the [official method](https://github.com/Comfy-Org/ComfyUI#comfyui-manager) or manually installing it by cloning the ComfyUI-Manager repository.
+2. Install [ComfyUI-Manager](https://github.com/Comfy-Org/ComfyUI-Manager) through the [official method](https://github.com/Comfy-Org/ComfyUI/blob/master/docs/installation.md#comfyui-manager) or manually installing it by cloning the ComfyUI-Manager repository.
 3. Look up this extension in ComfyUI-Manager. This should be available under the name "ComfyUI ARG Toolkit". If you are installing manually, clone this repository under `ComfyUI/custom_nodes` and install its requirements into the Python environment you use to run ComfyUI.
 4. Restart ComfyUI (and refresh your browser if you use the browser as the client).
 5. Enjoy :)
@@ -21,12 +21,12 @@ Might also double as a poor man's cryptanalysis and steganography lab if absolut
 - Error correction codes for more robust operations - currently powered by [`reedsolo`](https://github.com/tomerfiliba-org/reedsolomon)
 - Multi-language Morse code encoder and decoder.
 - Spectrogram to audio and vice versa.
-- (WIP) Modern cryptographic encryption tools and functions - currently powered by [`cryptography`](https://github.com/pyca/cryptography).
-- (Planned) Historical encoding and encrypting formats (Kansas City System, SNOW, SSTV,...) made user-friendly and available through a node interface.
-- (Planned) Recreations of historical cipher machines (Enigma, Lorenz, M-209,...) within ComfyUI.
+- Modern cryptographic encryption tools and functions - currently powered by [`cryptography`](https://github.com/pyca/cryptography).
+- (Beta) SSTV encoding and decoding, with (currently) partial custom format supports - currently powered by [`nSSTV`](https://github.com/wambo3/nSSTV)
+- (Beta) A general rotor machine implementation that can support Enigma and similar formats
+- (Planned) Historical encoding and encrypting formats (Kansas City System, SNOW, ~~SSTV~~,...) made user-friendly and available through a node interface.
 - (Planned) Audio spectrogram analysis tools.
 - (Planned) ML-integrated steganography models.
-- (Far Future plans) Post-quantum cryptography tools.
 
 ## Testing methodology
 
