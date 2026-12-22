@@ -24,6 +24,7 @@ This node provides configuration options for the SSTV Encode node. The options d
     - **MMSSTV MR73, MR90, MR115, MR140, MR175, MR180, MR240, MR280, MR320**: MMSSTV modes
     - **Pasokon P3, P5, P7**: Popular Japanese SSTV modes
     - **Wraase SC-2 60, SC-2 120, SC-2 180**: Wraase SSTV modes
+    - **Custom**: A custom mode can be selected by providing the custom mode data
 
 - **sample_rate**: The audio sample rate in Hz. Default: 48000. Common values include 48000, 96000, 384000.
 
@@ -39,19 +40,24 @@ This node provides configuration options for the SSTV Encode node. The options d
     - **Upper-Right Corner**: Top-right corner
     - **Lower-Left Corner**: Bottom-left corner
       Default: watermark
+      The value is mapped to the option used by the SSTV encoder: `watermark`, `stamp`, `header`, `footer`, `ur`, or `ll`.
 
 - **callsign_opacity**: Opacity of the callsign watermark (0.0 to 1.0). Default: 1.0. Controls how visible the callsign is on the image.
 
 - **image_fit**: How to fit the input image to the SSTV frame. Options:
-    - **pad**: Keep aspect ratio and pad with black bars (default)
-    - **crop**: Crop the image to fit the frame
-    - **stretch**: Stretch the image to fill the frame
+    - **Pad**: Keep aspect ratio and pad with black bars (default)
+    - **Crop**: Crop the image to fit the frame
+    - **Stretch**: Stretch the image to fill the frame
+      The value is mapped to the option used by the SSTV encoder: `contain`, `cover`, or `stretch`.
 
 - **oversample**: Oversampling factor for better audio quality. Higher values improve quality but increase processing time. Default: 4.
+
+- **custom_mode**: Optional `SSTV_CUSTOM` with custom mode data. Required when `mode` is set to `Custom`.
 
 ## Outputs
 
 - **encode_options**: A `SSTV_OPTIONS` dictionary containing all the configured options, to be passed to the SSTV Encode node.
+- **custom_mode**: A `SSTV_MODE` dictionary with the custom mode data, when a custom mode is used.
 
 ## Usage
 

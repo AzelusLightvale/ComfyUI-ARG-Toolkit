@@ -2,7 +2,7 @@
 
 Encodes an image into SSTV (Slow Scan Television) audio.
 
-Source library: `torchcodec`, `torch`
+Source library: `nSSTV`, `torchcodec`, `torch`
 
 ## Overview
 
@@ -27,6 +27,7 @@ The following SSTV modes are available:
 - **MMSSTV MR73, MR90, MR115, MR140, MR175, MR180, MR240, MR280, MR320**: MMSSTV modes
 - **Pasokon P3, P5, P7**: Popular Japanese SSTV modes
 - **Wraase SC-2 60, SC-2 120, SC-2 180**: Wraase SSTV modes
+- **Custom**: A custom mode can be defined with the SSTVCustomMode node
 
 ## Parameters
 
@@ -36,10 +37,12 @@ The following SSTV modes are available:
     - `sample_rate`: The audio sample rate in Hz
     - `amplitude`: The audio amplitude (0.0 to 1.0)
     - `callsign`: Your callsign for watermarking
-    - `callsign_position`: Position of the callsign watermark
+    - `callsign_position`: Position of the callsign watermark (`watermark`, `stamp`, `header`, `footer`, `ur`, or `ll`)
     - `callsign_opacity`: Opacity of the callsign watermark
-    - `image_fit`: How to fit the image to the SSTV frame (`pad`, `crop`, or `stretch`)
+    - `image_fit`: How to fit the image to the SSTV frame (`contain`, `cover`, or `stretch`)
     - `oversample`: Oversampling factor for better quality
+
+- **custom_mode**: Optional `SSTV_MODE` containing custom mode data. Use the SSTVCustomMode node to define custom modes.
 
 ## Outputs
 

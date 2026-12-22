@@ -2,7 +2,7 @@
 
 Decodes SSTV (Slow Scan Television) audio into an image.
 
-Source library: `torchcodec`, `torch`
+Source library: `nSSTV`, `torchcodec`, `torch`
 
 ## Overview
 
@@ -23,16 +23,19 @@ The following SSTV modes are supported for decoding (must match the encoding mod
 - **MMSSTV MR73, MR90, MR115, MR140, MR175, MR180, MR240, MR280, MR320**: MMSSTV modes
 - **Pasokon P3, P5, P7**: Popular Japanese SSTV modes
 - **Wraase SC-2 60, SC-2 120, SC-2 180**: Wraase SSTV modes
+- **Custom**: A custom mode can be defined with the SSTVCustomMode node
 
 ## Parameters
 
 - **sstv_audio**: The input SSTV audio data (`AUDIO` type). Must be provided as a forced input. This should be the audio output from the SSTV Encode node or audio recorded from an SSTV transmission.
 - **options**: Optional `SSTV_OPTIONS` containing configuration for the decoder. If not provided, default options will be used. The options typically include:
-  - `mode`: The SSTV mode used during encoding (must match the encoding mode)
-  - `output_mode`: How to present the decoded image (`Raw`, `Polaroid`, `Spectrogram`, `Stack`, or `All`)
-  - `auto_levels`: Whether to automatically adjust contrast
-  - `denoise`: Denoise level (`Off`, `Light`, `Medium`, `Strong`)
-  - `spectrogram_annotation`: Whether to include spectrogram annotations in the output
+    - `output_mode`: How to present the decoded image (`raw`, `polaroid`, `spectrogram`, `stack`, or `all`)
+    - `auto_levels`: Whether to automatically adjust contrast
+    - `denoise`: Denoise level (`off`, `light`, `medium`, or `strong`)
+    - `diagnostics`: Whether to include spectrogram annotations in the output
+    - `forced_mode_name`: The SSTV mode used during encoding (must match the encoding mode)
+
+- **custom_mode**: Optional `SSTV_MODE` containing custom mode data. Use the SSTVCustomMode node to define custom modes.
 
 ## Outputs
 
@@ -40,17 +43,18 @@ The following SSTV modes are supported for decoding (must match the encoding mod
 
 ## Decode Options
 
-The decoder supports multiple output modes:
+The decoder supports multiple output modes. The `output_mode` option value is lowercased:
 
 - **Raw**: The basic decoded image
 - **Polaroid**: The image with a polaroid-style frame
-- **Spectrogram**: A spectrogram representation of the SCTVC audio
+- **Spectrogram**: A spectrogram representation of the SSTV audio
 - **Stack**: Multiple decoded frames stacked together
 - **All**: All available output modes combined
 
 ## Usage
 
 Typical workflow:
+
 1. Provide SSTV audio input (`AUDIO` type)
 2. Optionally specify the SSTV mode used during encoding (or let the auto-detect determine it)
 3. Optionally configure decode options
